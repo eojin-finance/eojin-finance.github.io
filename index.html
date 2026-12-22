@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이어진 — 원 단위로 맞추는 재무회계 담당자</title>
+<meta name="description" content="월마감·정산 대사·재고자산평가충당금·감사 대응을 맡고 반복 작업은 AI 에이전트로 자동화하는 재무회계 담당자 이어진의 포트폴리오">
+<meta name="robots" content="noindex">
+<link rel="preload" href="assets/fonts/pretendard-sub.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: "Pretendard Variable"; font-weight: 45 920; font-style: normal; font-display: swap; src: url("assets/fonts/pretendard-sub.woff2") format("woff2-variations"), url("assets/fonts/pretendard-sub.woff2") format("woff2"); }</style>
+<link rel="stylesheet" href="assets/tokens.css">
+<style>
+  /* 글래시 v4: 떠 있는 앱바·도크·히어로 칩만 유리, 카드는 단색. 모션은 등장(순차)·막대 성장·클릭 링·카운트업 */
+  :root {
+    --fs-d1: 64px; --fs-d2: 44px; --fs-d3: 34px;   /* 디스플레이 — 애플 스케일, 히어로·챕터 제목에만 */
+    --r-card: 24px;
+    --wmax: 1120px; --pad: var(--sp-6);
+    --ez: var(--ease-out);
+    --tint-1: color-mix(in srgb, var(--brand) 26%, transparent);
+    --tint-2: color-mix(in srgb, var(--brand) 12%, transparent);
+    --tint-3: color-mix(in srgb, var(--warn) 14%, transparent);
+  }
+  /* 다크: 색은 tokens.css 가 바꾼다. 배경 번짐만 조금 더 진하게 (어두운 바탕에선 같은 알파가 안 보인다) */
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tint-1: color-mix(in srgb, var(--brand) 34%, transparent); --tint-2: color-mix(in srgb, var(--brand) 20%, transparent); --tint-3: color-mix(in srgb, var(--warn) 12%, transparent); } }
+  :root[data-theme="dark"] { --tint-1: color-mix(in srgb, var(--brand) 34%, transparent); --tint-2: color-mix(in srgb, var(--brand) 20%, transparent); --tint-3: color-mix(in srgb, var(--warn) 12%, transparent); }
+  body { font-family: "Pretendard Variable", var(--font-sans); background: var(--bg); color: var(--ink); line-height: var(--lh-body); }
+  h1, h2, h3, p { margin: 0; } a { color: inherit; text-decoration: none; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .num { font-variant-numeric: tabular-nums; }
+  .wrap { max-width: var(--wmax); margin: 0 auto; padding: 0 var(--pad); }
+
+  /* 배경 — 유리가 비칠 것. 고정 레이어, 스크롤에 따라 아주 조금만 움직인다 */
+  .aura { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .aura { background: radial-gradient(560px circle at 8% 0%, var(--tint-1), transparent 70%), radial-gradient(640px circle at 96% 32%, var(--tint-2), transparent 70%), radial-gradient(480px circle at 46% 92%, var(--tint-3), transparent 70%); }
+  .aura i { display: none; }   /* 예전 blur 원 3개 — 스크롤마다 흐림을 다시 계산해 렉의 주원인이었다 */
+  .aura i:nth-child(1) { width: 560px; height: 560px; left: -120px; top: -160px; background: var(--tint-1); }
+  .aura i:nth-child(2) { width: 640px; height: 640px; right: -200px; top: 18vh; background: var(--tint-2); }
+  .aura i:nth-child(3) { width: 480px; height: 480px; left: 30vw; top: 70vh; background: var(--tint-3); }
+
+  /* 앱바 — 떠 있는 유리 알약 */
+  .topbar { position: fixed; top: var(--sp-3); left: 50%; z-index: 30; transform: translateX(-50%); width: min(var(--wmax), calc(100% - 24px));
+    border-radius: var(--r-pill); transition: transform var(--dur-3) var(--ez), opacity var(--dur-2) var(--ez); }
+  .topbar.hide { transform: translate(-50%, -140%); }
+  .topbar .in { height: 52px; display: flex; align-items: center; gap: var(--sp-1); padding: 0 var(--sp-2) 0 var(--sp-5); font-size: var(--fs-13); font-weight: var(--fw-medium); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .topbar .n { font-size: var(--fs-16); font-weight: var(--fw-bold); margin-right: auto; padding-right: var(--sp-4); }
+  .topbar a.l { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-pill); color: var(--ink-2); transition: background var(--dur-1) var(--ease-std), color var(--dur-1) var(--ease-std); }
+  .topbar a.l:hover { background: var(--surface-2); color: var(--ink); }
+  .topbar a.l.on { color: var(--brand-ink); background: var(--brand-soft); }
+  .pill { display: inline-flex; align-items: center; gap: var(--sp-2); height: var(--hit); padding: 0 var(--sp-5); border-radius: var(--r-pill); font-size: var(--fs-14); font-weight: var(--fw-semibold);
+    transition: transform var(--dur-1) var(--ease-std), background var(--dur-1) var(--ease-std), box-shadow var(--dur-2) var(--ease-std); }
+  .pill:active { transform: scale(.96); }
+  .pill.pri { background: var(--brand); color: var(--on-brand); } .pill.pri:hover { background: var(--brand-hover); box-shadow: 0 8px 24px -8px var(--tint-1); }
+  .pill.sec { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); border: 1px solid var(--line); } .pill.sec:hover { background: var(--surface-2); }
+  .topbar .pill { height: 36px; padding: 0 var(--sp-4); font-size: var(--fs-13); margin-left: var(--sp-2); }
+
+  /* 히어로 */
+  .hero { min-height: 72vh; display: grid; grid-template-columns: 1.05fr 1fr; gap: var(--sp-10); align-items: center; padding-top: 120px; padding-bottom: var(--sp-10); }
+  .chip { display: inline-flex; align-items: center; gap: var(--sp-2); height: 32px; padding: 0 var(--sp-3); border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); font-size: var(--fs-13); font-weight: var(--fw-medium); color: var(--ink-2); box-shadow: var(--shadow-1); }
+  .chip .dot { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--pos); }
+  .hero h1 { font-size: var(--fs-d1); font-weight: var(--fw-bold); letter-spacing: -0.035em; line-height: 1.08; margin-top: var(--sp-5); }
+  .hero h1 .ln { display: block; overflow: hidden; padding-bottom: 4px; }
+  .hero h1 .ln > span { display: block; transform: translateY(105%); transition: transform var(--dur-3) var(--ez); }
+  .hero h1 .ln:nth-child(2) > span { transition-delay: 90ms; }
+  .hero h1 em { font-style: normal; color: var(--brand); }
+  .ready .hero h1 .ln > span { transform: none; }
+  .hero .lead { font-size: var(--fs-18); color: var(--ink-2); line-height: 1.6; margin-top: var(--sp-5); max-width: 30em; }
+  .endcta { justify-content: center; }
+  .hero .cta, .endcta { display: flex; gap: var(--sp-3); margin-top: var(--sp-8); flex-wrap: wrap; }
+
+  /* 히어로 화면 더미 — 포인터를 따라 살짝 기운다 */
+  .stack { position: relative; aspect-ratio: 1 / .92; perspective: 1400px; }
+  .stack .s { position: absolute; border-radius: var(--r-4); overflow: hidden; background: var(--surface); box-shadow: var(--shadow-3); border: 1px solid var(--line);
+    transform: translate3d(var(--tx, 0), var(--ty, 0), 0) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform var(--dur-3) var(--ez), opacity var(--dur-3) var(--ez); }
+  .stack .s1 { width: 78%; aspect-ratio: 16/10; left: 0; top: 4%; }
+  .stack .s2 { width: 62%; aspect-ratio: 16/10; right: 0; top: 38%; }
+  .stack .s3 { width: 46%; aspect-ratio: 16/10; left: 8%; bottom: 0; }
+  .stack .fl { position: absolute; z-index: 2; display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-2); border-radius: var(--r-pill); font-size: var(--fs-13); font-weight: var(--fw-semibold);
+    transform: translate3d(var(--tx, 0), var(--ty, 0), 0); transition: transform var(--dur-3) var(--ez), opacity var(--dur-3) var(--ez); }
+  .stack .fl b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-pill); background: var(--pos); color: var(--on-brand); }
+  .stack .fl b svg { width: 16px; height: 16px; }
+  .stack .f1 { right: 6%; top: 8%; } .stack .f2 { left: 52%; bottom: 10%; }
+  .stack .s, .stack .fl { opacity: 0; }
+  .ready .stack .s, .ready .stack .fl { opacity: 1; }
+  .stack .s2 { transition-delay: 60ms; } .stack .s3 { transition-delay: 120ms; } .stack .f1 { transition-delay: 220ms; } .stack .f2 { transition-delay: 280ms; }
+
+  /* 숫자 */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--sp-6); box-shadow: var(--shadow-1); }
+  .stat b { display: block; font-size: var(--fs-d2); font-weight: var(--fw-bold); letter-spacing: -0.03em; line-height: 1.05; white-space: nowrap; }
+  .stat b small { font-size: var(--fs-16); font-weight: var(--fw-medium); color: var(--ink-3); letter-spacing: 0; margin-left: 4px; }
+  .stat span { display: block; font-size: var(--fs-13); color: var(--ink-3); margin-top: var(--sp-2); }
+  .stat .bar { height: 4px; border-radius: var(--r-pill); background: var(--surface-2); margin-top: var(--sp-4); overflow: hidden; }
+  .stat .bar i { display: block; height: 100%; background: var(--brand); border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform var(--dur-3) var(--ez); transition-delay: inherit; }
+  .stat.in .bar i { transform: scaleX(var(--s, 1)); }
+
+  /* 챕터 — 왼쪽 제목 고정, 오른쪽 벤토 */
+  .chap { padding-top: 120px; scroll-margin-top: 40px; }
+  .chap .grid { display: grid; grid-template-columns: 360px 1fr; gap: var(--sp-10); align-items: start; }
+  .chap .side { position: sticky; top: 104px; }
+  .chap .no { font-size: var(--fs-d1); font-weight: var(--fw-bold); letter-spacing: -0.05em; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px var(--line-strong); }
+  .chap .lb { display: inline-flex; margin-top: var(--sp-5); font-size: var(--fs-13); font-weight: var(--fw-semibold); color: var(--brand-ink); background: var(--brand-soft); padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); }
+  .chap h2 { font-size: var(--fs-d3); font-weight: var(--fw-bold); letter-spacing: -0.03em; line-height: 1.18; margin-top: var(--sp-3); text-wrap: balance; }
+  .chap .sub { font-size: var(--fs-16); color: var(--ink-2); line-height: 1.65; margin-top: var(--sp-4); text-wrap: pretty; }
+  .bento { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+  .bento > .w { grid-column: 1 / -1; }
+
+  .cd { position: relative; display: flex; flex-direction: column; border-radius: var(--r-card); overflow: hidden; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1);
+    transition: transform var(--dur-2) var(--ease-std), box-shadow var(--dur-2) var(--ease-std); }
+  a.cd:hover { transform: translateY(-3px); box-shadow: var(--shadow-3); }
+  a.cd:active { transform: scale(.985); }
+  .cd .thumb { aspect-ratio: 16/9; overflow: hidden; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+  .cd .thumb img { transition: transform var(--dur-3) var(--ez); } a.cd:hover .thumb img { transform: scale(1.03); }
+  .cd .b { padding: var(--sp-5) var(--sp-6) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-2); flex: 1; }
+  .cd .eb { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--brand-ink); }
+  .cd h3 { font-size: var(--fs-18); font-weight: var(--fw-bold); letter-spacing: -0.01em; line-height: 1.35; }
+  .cd p { font-size: var(--fs-14); color: var(--ink-2); line-height: 1.6; }
+  .cd .pf { margin-top: auto; padding-top: var(--sp-3); font-size: var(--fs-13); color: var(--ink-3); display: flex; gap: var(--sp-2); align-items: baseline; }
+  .cd .pf b { flex: none; color: var(--brand-ink); font-weight: var(--fw-semibold); }
+  .cd .pf + .pf { margin-top: 0; padding-top: var(--sp-1); }
+  .cd .go { position: absolute; top: var(--sp-4); right: var(--sp-4); z-index: 1; width: 36px; height: 36px; border-radius: var(--r-pill); display: grid; place-items: center; color: var(--ink); background: var(--surface); box-shadow: var(--shadow-1);
+    transition: transform var(--dur-2) var(--ease-std); }
+  .cd .go svg { width: 18px; height: 18px; } a.cd:hover .go { transform: translate(2px, -2px); }
+  .k { display: flex; gap: var(--sp-6); margin-top: var(--sp-3); flex-wrap: wrap; }
+  .k b { display: block; font-size: var(--fs-28); font-weight: var(--fw-bold); letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }
+  .k span { font-size: var(--fs-12); color: var(--ink-3); }
+  /* 반전 카드 — 라이트에선 검정, 다크에선 흰 바탕 */
+  .cd.inv { background: var(--ink); border-color: transparent; color: var(--bg); }
+  .cd.inv p, .cd.inv .k span { color: color-mix(in srgb, var(--bg) 72%, transparent); }
+  .cd.inv .eb { color: color-mix(in srgb, var(--brand) 55%, var(--bg)); }
+  .cd.txt .b { padding: var(--sp-6); justify-content: flex-start; min-height: 0; }
+  .cd .b > .pf, .cd .b > .k:last-child { margin-top: auto; }   /* 높이가 맞춰진 카드에서 «사람» 줄·숫자를 아래에 붙인다 */
+  .cd.txt h3 { font-size: var(--fs-22); }
+
+  /* 검증식 막대 — 템플릿의 막대 성장 */
+  .eq { display: grid; gap: var(--sp-2); margin-top: var(--sp-4); }
+  .eq .r { display: grid; grid-template-columns: 76px 1fr; gap: var(--sp-3); align-items: center; font-size: var(--fs-12); color: color-mix(in srgb, var(--bg) 72%, transparent); }
+  .eq .t { position: relative; height: 14px; }
+  .eq .t i { position: absolute; top: 0; bottom: 0; left: var(--l, 0%); width: var(--w, 100%); border-radius: var(--r-1); background: var(--c, var(--brand)); transform-origin: left; transform: scaleX(0); transition: transform var(--dur-3) var(--ez); }
+  .in .eq .t i { transform: scaleX(1); }
+  .eq .r:nth-child(2) i { transition-delay: 120ms; } .eq .r:nth-child(3) i { transition-delay: 220ms; } .eq .r:nth-child(4) i { transition-delay: 320ms; } .eq .r:nth-child(5) i { transition-delay: 440ms; }
+
+  /* 데모 그리드 */
+  .sect { padding-top: 140px; scroll-margin-top: 40px; }
+  .sh { text-align: center; max-width: 720px; margin: 0 auto var(--sp-8); }
+  .sh .lb { display: inline-flex; font-size: var(--fs-13); font-weight: var(--fw-semibold); color: var(--brand-ink); background: var(--brand-soft); padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); }
+  .sh h2 { font-size: var(--fs-d2); font-weight: var(--fw-bold); letter-spacing: -0.035em; line-height: 1.12; margin-top: var(--sp-3); text-wrap: balance; }
+  .sh .sub { font-size: var(--fs-16); color: var(--ink-2); margin-top: var(--sp-3); }
+  .demos { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+  .demos .cd .thumb { aspect-ratio: 16/10; }
+  details.more { margin-top: var(--sp-6); }
+  details.more > summary { list-style: none; cursor: pointer; display: flex; justify-content: center; }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > summary .pill svg { width: 16px; height: 16px; transition: transform var(--dur-2) var(--ease-std); }
+  details.more[open] > summary .pill svg { transform: rotate(180deg); }
+  details.more .demos { margin-top: var(--sp-5); grid-template-columns: repeat(4, 1fr); }
+  details.more .cd h3 { font-size: var(--fs-16); }
+  details[open] > .fade { animation: fade-up var(--dur-3) var(--ez) both; }
+  @keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* 일하는 방식 — 스크롤 위치의 항목만 또렷하게 (템플릿 단계 강조) */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); margin-top: var(--sp-4); }
+  .two .b { padding: var(--sp-6); }
+  .two ul { margin: var(--sp-2) 0 0; padding: 0; list-style: none; display: grid; gap: var(--sp-3); }
+  .two li { display: flex; gap: var(--sp-3); font-size: var(--fs-14); color: var(--ink-2); line-height: 1.55; }
+  .two li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--brand); margin-top: 8px; }
+  .two .me li::before { background: var(--ink); }
+
+  /* 전체 프로젝트 — 세그먼트 + 표 */
+  .segw { display: flex; justify-content: center; margin-bottom: var(--sp-5); overflow-x: auto; scrollbar-width: none; }
+  .seg2 { display: inline-flex; padding: var(--sp-1); gap: 2px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--line); }
+  .seg2 button { height: 36px; padding: 0 var(--sp-4); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: inherit; font-size: var(--fs-13); font-weight: var(--fw-semibold); cursor: pointer; white-space: nowrap;
+    transition: background var(--dur-1) var(--ease-std), color var(--dur-1) var(--ease-std), box-shadow var(--dur-1) var(--ease-std); }
+  .seg2 button small { font-size: var(--fs-12); color: var(--ink-3); margin-left: 4px; font-weight: var(--fw-medium); }
+  .seg2 button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); }
+  .panel { border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); padding: var(--sp-2) var(--sp-6); }
+  .panel[hidden] { display: none; }
+  .panel.show { animation: fade-up var(--dur-2) var(--ez) both; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-14); }
+  th, td { text-align: left; padding: var(--sp-4) var(--sp-3); border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  thead th { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--ink-3); white-space: nowrap; padding-top: var(--sp-3); padding-bottom: var(--sp-3); }
+  td:first-child { font-weight: var(--fw-semibold); }
+  td { color: var(--ink-2); } td:first-child { color: var(--ink); }
+  .tw { overflow-x: auto; }
+
+  /* FAQ */
+  .faqs { max-width: 820px; margin: 0 auto; display: grid; gap: var(--sp-3); }
+  details.faq { border-radius: var(--r-4); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+  details.faq > summary { cursor: pointer; padding: var(--sp-5) var(--sp-6); font-size: var(--fs-16); font-weight: var(--fw-semibold); list-style: none; display: flex; gap: var(--sp-4); align-items: center; }
+  details.faq > summary::-webkit-details-marker { display: none; }
+  details.faq > summary svg { flex: none; margin-left: auto; width: 20px; height: 20px; color: var(--ink-3); transition: transform var(--dur-2) var(--ease-std); }
+  details.faq[open] > summary svg { transform: rotate(45deg); color: var(--brand); }
+  details.faq p { padding: 0 var(--sp-6) var(--sp-6); font-size: var(--fs-14); color: var(--ink-2); line-height: 1.7; }
+
+  .cv { max-width: 820px; margin: var(--sp-8) auto 0; } .cv td a { color: var(--brand-ink); }
+  footer { margin-top: 140px; padding: var(--sp-8) 0 120px; border-top: 1px solid var(--line); font-size: var(--fs-13); color: var(--ink-3); }
+  footer .wrap { display: flex; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
+  footer a { color: var(--brand-ink); } footer strong { color: var(--ink); }
+
+  /* 챕터 도크 — 아래에 떠 있는 유리 */
+  .dock { position: fixed; left: 50%; bottom: var(--sp-4); z-index: 30; transform: translate(-50%, 160%); border-radius: var(--r-pill); padding: var(--sp-1);
+    display: flex; gap: 2px; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none; transition: transform var(--dur-3) var(--ez); }
+  .dock.show { transform: translate(-50%, 0); }
+  .dock.glass { background: color-mix(in srgb, var(--surface) 84%, transparent); }   /* 어두운 카드 위를 지나갈 때도 글자 대비 4.5:1 — 가이드 §5 알파 상향 */
+  .dock a { position: relative; display: flex; align-items: center; gap: var(--sp-2); height: 40px; padding: 0 var(--sp-4); border-radius: var(--r-pill); font-size: var(--fs-13); font-weight: var(--fw-semibold); color: var(--ink-2); white-space: nowrap; transition: color var(--dur-1) var(--ease-std); }
+  .dock a::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--surface); box-shadow: var(--shadow-2); opacity: 0; transform: scale(.9); transition: opacity var(--dur-2) var(--ez), transform var(--dur-2) var(--ez); z-index: -1; }
+  .dock a.on { color: var(--ink); } .dock a.on::before { opacity: 1; transform: none; }
+  .dock a i { font-style: normal; font-size: var(--fs-12); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .dock a.on i { color: var(--brand); }
+  .dock a:hover { color: var(--ink); }
+
+  /* 등장 모션 */
+  .rv { opacity: 0; transform: translateY(16px); transition: opacity var(--dur-3) var(--ez), transform var(--dur-3) var(--ez); transition-delay: calc(var(--i, 0) * 60ms); }
+  .rv.in { opacity: 1; transform: none; }
+  /* 등장이 끝나면 지연을 지운다 — 남아 있으면 hover 가 늦게 반응한다 */
+  .rv.done { transition: opacity var(--dur-2) var(--ease-std), transform var(--dur-2) var(--ease-std), box-shadow var(--dur-2) var(--ease-std); transition-delay: 0s; }
+  /* 클릭할 수 있는 카드는 처음 보일 때 한 번 링이 퍼진다 */
+  .ring { animation: ring var(--dur-3) var(--ease-out) 1; }
+  @keyframes ring { from { box-shadow: 0 0 0 0 var(--tint-1); } to { box-shadow: 0 0 0 16px transparent; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rv, .hero h1 .ln > span, .stack .s, .stack .fl, .stat .bar i, .eq .t i { opacity: 1; transform: none; transition: none; }
+    .ring { animation: none; } .topbar, .dock { transition: none; }
+  }
+  @media (max-width: 980px) {
+    :root { --fs-d1: 40px; --fs-d2: 32px; --fs-d3: 28px; --pad: var(--sp-4); --r-card: 20px; }
+    .hero { grid-template-columns: 1fr; min-height: 0; padding-top: 104px; gap: var(--sp-8); }
+    .stack { max-width: 520px; width: 100%; margin: 0 auto; }
+    .stats { grid-template-columns: 1fr 1fr; } .stat { padding: var(--sp-5); }
+    .chap { padding-top: 88px; } .chap .grid { grid-template-columns: 1fr; gap: var(--sp-6); } .chap .side { position: static; }
+    .chap .no { font-size: var(--fs-d2); }
+    .bento, .way, .two { grid-template-columns: 1fr; }
+    .demos, details.more .demos { grid-template-columns: 1fr 1fr; }
+    .sect { padding-top: 100px; }
+    .topbar a.l { display: none; }
+    .panel { padding: var(--sp-1) var(--sp-4); }
+    .segw { justify-content: flex-start; }
+  }
+  @media (max-width: 600px) {
+    .demos, details.more .demos { grid-template-columns: 1fr; }
+    .cd.txt .b { min-height: 0; }
+    .dock a { padding: 0 var(--sp-3); } .dock a span { display: none; }
+    .stack { display: none; } .bento .thumb { display: none; } .bento a.cd .b { padding-right: var(--sp-12); }
+    td + td { overflow-wrap: anywhere; }
+    .panel thead { display: none; } .cv thead, .cv th:first-child { display: block; } .cv th:last-child { display: none; } .cv { margin-top: var(--sp-4); } .cv th:first-child { padding-bottom: 0; border-bottom: 0; } .panel td { display: block; } .panel td:not(:last-child) { padding-bottom: 0; border-bottom: 0; }
+    .segw { justify-content: center; } .seg2 { flex-wrap: wrap; justify-content: center; border-radius: var(--r-4); }
+  }
+  @media print {
+    .rv, .hero h1 .ln > span, .stat .bar i, .eq .t i { opacity: 1; transform: none; transition: none; }
+    .topbar, .dock, .aura, .stack, .cta, .endcta, .cd .go, .bento .thumb { display: none; }
+    .hero { min-height: 0; padding-top: 0; } .chap .side { position: static; } .chap, .sect { padding-top: var(--sp-10); }
+    .panel[hidden] { display: block; } .cd, .ba, .panel, .stat, tr, details.faq { break-inside: avoid; }
+    .sh, .sh2, .chap .side, h2, h3 { break-after: avoid; break-inside: avoid; }
+    details.faq::details-content { content-visibility: visible; }
+    details[open] > .fade { animation: none; }
+  }
+
+  .demos.four { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 980px) { .demos.four { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .demos.four { grid-template-columns: 1fr; } }
+  .sh2 { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-10) 0 var(--sp-4); }
+  .sh2 h3 { font-size: var(--fs-18); font-weight: var(--fw-bold); margin: 0; }
+
+  /* 수기 → AI 전후 비교: 카드마다 [수기 단계 | AI 단계 + 사람 단계], 오른쪽 위 «사람 단계 n → m» */
+  .bas { display: grid; gap: var(--sp-4); }
+  .ba { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--sp-5) var(--sp-6); box-shadow: var(--shadow-1); display: grid; gap: var(--sp-4); }
+  .ba header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); }
+  .core td a { color: var(--brand-ink); font-weight: var(--fw-semibold); white-space: nowrap; margin-left: var(--sp-1); }
+  .ba h3 { font-size: var(--fs-18); font-weight: var(--fw-bold); margin: 0; }
+  .ba .sc { font-size: var(--fs-13); color: var(--ink-3); }
+  .ba .nn { display: inline-flex; align-items: baseline; gap: var(--sp-2); text-decoration: none; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ba .nn b { font-size: var(--fs-28); font-weight: var(--fw-bold); color: var(--ink-3); }
+  .ba .nn b.to { color: var(--brand); }
+  .ba .nn i { font-style: normal; color: var(--ink-3); }
+  .ba .nn span { font-size: var(--fs-12); color: var(--ink-3); }
+  .ba .cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+  .ba .lb2 { display: block; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--ink-3); margin-bottom: var(--sp-2); }
+  .ba ol, .ba ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
+  .ba ol { counter-reset: st; }
+  .ba ol li { counter-increment: st; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-14); color: var(--ink-3); padding: var(--sp-1) var(--sp-3); background: var(--surface-2); border-radius: var(--r-2); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink-3) 45%, transparent); }
+  .ba ol li::before { content: counter(st); font-size: var(--fs-12); font-weight: var(--fw-semibold); min-width: 16px; text-decoration: none; display: inline-block; }
+  .ba ul li { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-14); padding: var(--sp-1) var(--sp-3); border-radius: var(--r-2); }
+  .ba ul li svg, .balg svg { width: 16px; height: 16px; flex: none; }
+  .ba ul li.ai, .balg .ai { background: var(--brand-soft); color: var(--brand-ink); }
+  .ba ul li.me, .balg .me { background: var(--ink); color: var(--bg); font-weight: var(--fw-semibold); }
+  .ba .rs { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-14); font-weight: var(--fw-semibold); color: var(--ink); }
+  .ba .rs svg { width: 18px; height: 18px; color: var(--pos); flex: none; }
+  .balg { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+  .balg span { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-13); font-weight: var(--fw-medium); padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); }
+  @media (max-width: 600px) { .ba .cols { grid-template-columns: 1fr; } .ba header { flex-direction: column; } .ba { padding: var(--sp-5); } }
+
+  /* 첫 로딩 배치 비용 줄이기: 본문 문단의 text-wrap:pretty 는 문단마다 줄바꿈을 다시 계산해 배치가 몇 배 느려진다 → 제목(balance)만 남김 */
+  p, li, .sub, .lead { text-wrap: wrap; }
+  /* 화면 밖 구역은 보일 때 배치 — 첫 로딩과 웹폰트 조각이 올 때마다 하는 전체 재배치 비용을 화면 크기만큼으로 줄인다 */
+</style>
+</head>
+<body>
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="topbar glass"><div class="in">
+  <a class="n" href="#">이어진</a>
+  <a class="l" href="#s-core">본업</a><a class="l" href="#s-edu">경력</a><a class="l" href="#s-ba">수기 → AI</a><a class="l" href="#c1">인텔리전스</a><a class="l" href="#c2">월마감</a><a class="l" href="#c3">정산</a><a class="l" href="#c5">결재</a><a class="l" href="#s-demo">데모</a><a class="l" href="#s-faq">FAQ</a>
+  <a class="pill pri" href="mailto:lee-ding@naver.com?subject=%ED%8F%AC%ED%8A%B8%ED%8F%B4%EB%A6%AC%EC%98%A4%20%EB%AC%B8%EC%9D%98">연락하기</a>
+</div></header>
+
+<main>
+<section class="wrap hero">
+  <div>
+    <span class="chip"><span class="dot"></span>패션 이커머스 재무회계 매니저 · 재직 2년 차</span>
+    <h1><span class="ln"><span>원 단위로 맞추는</span></span><span class="ln"><span><em>재무회계</em> 담당자.</span></span></h1>
+    <p class="lead">월마감·정산 대사·재고자산평가충당금·감사 대응을 맡고, 반복 작업은 AI 에이전트로 자동화합니다. 확정은 직접 합니다.</p>
+    <div class="cta"><a class="pill pri" href="#s-core">본업 먼저 보기</a><a class="pill sec" href="#s-demo">데모 9개 열기</a></div>
+  </div>
+  <div class="stack" aria-hidden="true">
+    <div class="s s1" data-depth="1"><img decoding="async" src="assets/shots/wita-local.jpg" alt=""></div>
+    <div class="s s2" data-depth="1.8"><img decoding="async" src="assets/shots/one-close.jpg" alt=""></div>
+    <div class="s s3" data-depth="2.6"><img decoding="async" src="assets/shots/doc-inventory-aging.jpg" alt=""></div>
+    <div class="fl f1 glass" data-depth="3.4"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></b>감사 쟁점 14건 대응</div>
+    <div class="fl f2 glass" data-depth="4"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></b>34채널 수기 파일 없이 마감</div>
+  </div>
+</section>
+
+<section class="wrap stats">
+  <div class="stat rv"><b class="num" data-count>14<small>건</small></b><span>재고자산평가충당금 감사 쟁점 대응 · 3,862품번 전수 재계산</span><div class="bar"><i style="--s:1"></i></div></div>
+  <div class="stat rv"><b class="num" data-count>16<small>건</small></b><span>투자계약 원문 249항목 재대조로 정정한 불일치</span><div class="bar"><i style="--s:.8"></i></div></div>
+  <div class="stat rv"><b class="num" data-count>34<small>채널</small></b><span>위탁 정산, 9월부터 수기 파일 없이 마감</span><div class="bar"><i style="--s:.65"></i></div></div>
+  <div class="stat rv"><b class="num" data-count>10<small>단계</small></b><span>업무 5개에서 사람이 하던 29단계 중 남은 확인 단계</span><div class="bar"><i style="--s:.34"></i></div></div>
+</section>
+
+<!-- 본업 -->
+<section class="sect" id="s-core"><div class="wrap">
+  <div class="sh rv"><span class="lb">본업</span><h2>결산·세무·감사.</h2></div>
+  <div class="panel rv core"><div class="tw"><table>
+    <thead><tr><th style="width:22%">업무</th><th>한 일과 결과</th></tr></thead>
+    <tbody>
+      <tr><td>재고자산평가충당금</td><td>산정 방법론 재설계, 3,862품번 전수 재계산, 동종 상장사 18곳 공시 비교, 감사 쟁점 14건 대응 <a href="#c6">06</a></td></tr>
+      <tr><td>외부감사</td><td>매출 샘플링 건을 주문·정산·입금 증빙으로 묶어 회신 <a href="#c6">06</a></td></tr>
+      <tr><td>투자계약</td><td>19건 원문 249항목 재대조로 불일치 16건 정정, 상환·동의 일정을 자금계획에 연결 <a href="#c6">06</a></td></tr>
+      <tr><td>결산</td><td>월 가결산 손익·비경상손익 분리, 직접법 현금흐름(통장 순증감과 일치), 매출원가 건별 재구축(재무상태표 재고와 일치) <a href="#s-all">전체</a></td></tr>
+      <tr><td>세무</td><td>부가세 신고자료·전자신고, 세금계산서·원장·발주 매칭 대사 <a href="#s-all">전체</a></td></tr>
+      <tr><td>정산·대사</td><td>위탁 34채널 수기 정산 파일 9,730행을 원 단위로 재현한 뒤 수기 파일 없이 마감, 결제대행 9,402주문 불일치 0 <a href="#c3">03</a></td></tr>
+      <tr><td>전표 자가 점검</td><td>작성 전표 302장을 규칙으로 점검해 정정 대상 5장 사전 발견 <a href="#c2">02</a></td></tr>
+    </tbody></table></div></div>
+  <div class="panel rv cv" id="s-edu"><div class="tw"><table>
+    <thead><tr><th style="width:22%">경력·학력·자격</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>현 소속</td><td>패션 이커머스(브랜드 복수 운영) 재무회계팀 매니저 · 재직 2년 차</td></tr>
+      <tr><td>학력</td><td>충남대학교 경영학부 졸업 (2025.08)</td></tr>
+      <tr><td>회계 자격</td><td>전산세무 1급 (2024.10) · 재경관리사 (2024.07) · TAT 1급 (2024.10) · 전산회계 1급 (2024.06) · ERP회계정보관리사 (2024.06)</td></tr>
+      <tr><td>그 밖의 자격</td><td>컴퓨터활용능력 1급 (2024.06)</td></tr>
+      <tr><td>연락</td><td><a href="mailto:lee-ding@naver.com?subject=%ED%8F%AC%ED%8A%B8%ED%8F%B4%EB%A6%AC%EC%98%A4%20%EB%AC%B8%EC%9D%98">lee-ding@naver.com</a></td></tr>
+    </tbody></table></div></div>
+</div></section>
+
+<!-- 수기 → AI -->
+<section class="sect" id="s-ba"><div class="wrap">
+  <div class="sh rv"><span class="lb">수기 → AI</span><h2>사람 확인 단계 29개 → 10개.</h2><p class="sub">업무 5개 실제 절차 비교 · 수집·대사·초안은 자동화, 인증·전표 발행·결제·예외 판단은 본인.</p></div>
+  <div class="balg rv"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>AI가 처리</span><span class="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>사람이 확정</span></div>
+  <div class="bas">
+    <article class="ba rv"><header><div><h3>위탁매출 정산</h3><span class="sc">34채널 · 매월</span></div><a class="nn" href="#c3" title="사람이 손대는 단계 수 (업무 절차 기준 · 시간 측정 아님)"><b>7</b><i aria-hidden="true">→</i><b class="to">2</b><span>사람 단계</span></a></header><div class="cols"><div class="bf"><span class="lb2">수기</span><ol><li>채널 사이트 34곳 로그인</li><li>원천 파일 45개 내려받기</li><li>시트에 붙여넣기</li><li>SUMIFS로 집계</li><li>차이를 손으로 대사</li><li>전표 파일 작성</li><li>회계시스템에 입력</li></ol></div><div class="af"><span class="lb2">AI와 함께</span><ul><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>채널 수집(자격증명 업무 PC에 암호화 보관)</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>건별 정규화·사이트 화면 자동 대조</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>입금·잔액 대사</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>전표 대기함 전송</span></li><li class="me" title="사람이 확정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>문자 인증번호 입력</span></li><li class="me" title="사람이 확정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>전표 발행</span></li></ul></div></div><p class="rs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>9월부터 수기 파일 없이 마감 · 34채널 원 단위 대사(24곳은 정산 화면까지 대조)</p></article>
+    <article class="ba rv"><header><div><h3>자사몰 정산</h3><span class="sc">4개 몰 · 매일·매월</span></div><a class="nn" href="#c4" title="사람이 손대는 단계 수 (업무 절차 기준 · 시간 측정 아님)"><b>5</b><i aria-hidden="true">→</i><b class="to">2</b><span>사람 단계</span></a></header><div class="cols"><div class="bf"><span class="lb2">수기</span><ol><li>몰별 주문·취소·배송 내려받기</li><li>결제대행사별 엑셀 받기</li><li>정산 파일 9~13시트에 붙여넣기</li><li>전표입력 파일 작성</li><li>회계시스템에 전표 입력</li></ol></div><div class="af"><span class="lb2">AI와 함께</span><ul><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>매일 07:30 주문·환불·교환 수집</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>결제대행 정산 매일 수집·대사</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>인식매출(회계 기준 매출)·확정월 재검증</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>전표 파일 생성·대기함 전송</span></li><li class="me" title="사람이 확정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>결제사 인증번호</span></li><li class="me" title="사람이 확정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>전표 발행</span></li></ul></div></div><p class="rs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>월말은 버튼 3번 · 첫 실마감 4개 몰 원 단위 일치</p></article>
+    <article class="ba rv"><header><div><h3>직원구매 현금영수증 · 거래처·프로젝트 등록</h3><span class="sc">결재 신청서 · 월 약 36건</span></div><a class="nn" href="#c5" title="사람이 손대는 단계 수 (업무 절차 기준 · 시간 측정 아님)"><b>5</b><i aria-hidden="true">→</i><b class="to">2</b><span>사람 단계</span></a></header><div class="cols"><div class="bf"><span class="lb2">수기</span><ol><li>결재함에서 신청서 확인</li><li>금액·첨부 서류 검산</li><li>입금 확인</li><li>홈택스 로그인·발급 / ERP 등록</li><li>결재 댓글·합의</li></ol></div><div class="af"><span class="lb2">AI와 함께</span><ul><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>평일 30분마다 결재함 확인</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>신청서 파싱·금액·서류 검증</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>입금 확인된 건 홈택스 발급 / ERP 등록</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>결과 댓글·본인 단계 합의(본인 지시로 처리)</span></li><li class="me" title="사람이 확정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>입금 확인(팀 담당자)</span></li><li class="me" title="사람이 확정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>검증 미통과 건 판단·보완 요청</span></li></ul></div></div><p class="rs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>26건 처리 · 검증 미통과 건은 등록 없이 정지 · 1~9월 같은 양식 322건</p></article>
+    <article class="ba rv"><header><div><h3>법인카드 수집내역 정리</h3><span class="sc">매월 → 매일 전일분</span></div><a class="nn" href="#c2" title="사람이 손대는 단계 수 (업무 절차 기준 · 시간 측정 아님)"><b>5</b><i aria-hidden="true">→</i><b class="to">2</b><span>사람 단계</span></a></header><div class="cols"><div class="bf"><span class="lb2">수기</span><ol><li>화면에서 전체 선택</li><li>휴폐업 조회</li><li>거래처를 하나씩 등록</li><li>업종 보고 불공제 변경</li><li>가승인 취소분 정리</li></ol></div><div class="af"><span class="lb2">AI와 함께</span><ul><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>휴폐업 조회</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>거래처 자동 등록</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>업종 기준 불공제 규칙 적용</span></li><li class="me" title="사람이 확정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>가승인 취소분 삭제</span></li><li class="me" title="사람이 확정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>전표 발행</span></li></ul></div></div><p class="rs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>9월 555건 조회 · 133건 불공제 자동 처리</p></article>
+    <article class="ba rv"><header><div><h3>카드 결제 신청서</h3><span class="sc">공용 카드 · 수시</span></div><a class="nn" href="#c5" title="사람이 손대는 단계 수 (업무 절차 기준 · 시간 측정 아님)"><b>7</b><i aria-hidden="true">→</i><b class="to">2</b><span>사람 단계</span></a></header><div class="cols"><div class="bf"><span class="lb2">수기</span><ol><li>미시행 신청서 확인</li><li>결제 사이트에서 옵션·금액 맞추기</li><li>결제</li><li>매출전표 받기</li><li>결재 댓글에 첨부</li><li>협업툴 공유 글에 댓글</li><li>시행 처리</li></ol></div><div class="af"><span class="lb2">AI와 함께</span><ul><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>신청서 읽어 표로 보고</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>결제 직전까지 세팅</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>매출전표 PDF 확보</span></li><li class="ai" title="AI가 처리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg><span>결재·협업툴 댓글, 시행 처리</span></li><li class="me" title="사람이 확정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>로그인·카드번호</span></li><li class="me" title="사람이 확정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>결제</span></li></ul></div></div><p class="rs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>사람은 로그인과 결제 버튼만</p></article>
+  </div>
+</div></section>
+
+<!-- 범위 -->
+<section class="sect" id="s-scope"><div class="wrap">
+  <div class="sh rv"><span class="lb">범위</span><h2>담당 업무와 도구.</h2></div>
+  <div class="panel rv"><div class="tw"><table>
+    <thead><tr><th style="width:22%">영역</th><th>담당 내용</th><th style="width:16%">주기</th></tr></thead>
+    <tbody>
+      <tr><td>재무기획</td><td>현금흐름 예측·자금 대시보드, 시즌·부서별 계획, 채널 수익성·고정변동비, 투자계약 의무 관리</td><td>월 / 시즌</td></tr>
+      <tr><td>결산</td><td>월 가결산·손익계산서, 판관비 분류 체계, 비율 지표, 비경상손익 분리</td><td>월</td></tr>
+      <tr><td>시스템</td><td>결산 원천 단일화, 매입 마감·라인시트·자금 앱 설계와 운영, 전사 정보 흐름 설계</td><td>상시</td></tr>
+      <tr><td>매출·정산 대사</td><td>위탁 34채널, 결제대행 3사, 차이 규명·문서화, 수집 자동화 운영</td><td>월 / 일</td></tr>
+      <tr><td>재고·매입·매출원가</td><td>평가충당금, 재고 에이징, 월 매입 마감, 매출원가 건별 검증, 수불부</td><td>월 / 반기</td></tr>
+      <tr><td>세무·감사</td><td>부가세 신고자료·전자신고, 세금계산서 대사, 외부감사·금융기관 제출</td><td>분기 / 수시</td></tr>
+      <tr><td>경비·자산</td><td>법인카드 운영·한도 정책·관리 대장, 경비 지급 판정, 영수증 관리</td><td>월</td></tr>
+      <tr><td>도구</td><td>AI 에이전트(Claude Code·Codex)의 업무 스킬·모델 간 교차검증·브라우저·데스크톱 자동화, Google Apps Script 웹앱, Python(pandas·openpyxl)·SQL·로컬 DB, 엑셀 수식 체인·동적 배열, 회계·물류 ERP</td><td>상시</td></tr>
+    </tbody></table></div></div>
+</div></section>
+
+<!-- 01 -->
+<section class="chap" id="c1"><div class="wrap grid">
+  <div class="side rv"><div class="no">01</div><span class="lb">재무 인텔리전스</span><h2>흩어진 보드를 한 화면에.</h2><p class="sub">자사몰·위탁·ERP 판매·재고·손익·NRV(재고 순실현가능가치)를 앱 하나에 모으고, 원장 숫자는 전표 줄까지 펼쳐 봅니다.</p></div>
+  <div class="bento">
+    <div class="cd txt inv w rv"><div class="b" style="min-height:0"><div class="eb">로컬 웹앱 · 매일 새벽 자동 수집</div><h3>보드 7개, 한 화면</h3><p>자사몰·위탁·ERP 판매·재고·손익·NRV·이벤트. 표의 숫자는 건별 합과 같게 맞춥니다.</p><div class="k"><div><b>7</b><span>보드</span></div></div><div class="pf"><b>사람</b>마감 확정·전표 발행</div></div></div>
+    <a class="cd w rv hot" href="demo/fin-intel/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/fin-intel.jpg" alt="재무 인텔리전스" loading="lazy"></div><div class="b"><div class="eb">데모 · 가상 데이터</div><h3>재무 인텔리전스 앱</h3><p>손익·가마감(마감 전 예상 실적)·ERP 판매·재고·NRV 보드. 원장 숫자를 누르면 전표 줄, ERP 판매는 건별 명세까지.</p><div class="pf"><b>사람</b>목표·귀속월(매출이 속하는 달) 결정</div></div></a>
+    <div class="cd txt rv"><div class="b"><div class="eb">데스크톱 ERP 화면 자동화</div><h3>판매 실적 새벽 자동 수집</h3><p>매일 05:30 ERP를 조작해 최근 14일을 다시 받고 합계행과 원 단위로 맞춥니다.</p><div class="k"><div><b>05:30</b><span>매일</span></div><div><b>14</b><span>일 재조회</span></div></div><div class="pf"><b>사람</b>로그인 시험</div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">이벤트 → 가마감</div><h3>행사 효과와 이번 달 예상</h3><p>협업툴의 매출 이벤트 1,507건과 판매를 엮어 효과를 추정하고 월말 가마감을 미리 계산합니다.</p><div class="k"><div><b>1,507</b><span>이벤트</span></div></div><div class="pf"><b>사람</b>귀속월 결정</div></div></div>
+    <a class="cd rv hot" href="demo/sales-forecast/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/sales-forecast.jpg" alt="요인 분해 매출 전망" loading="lazy"></div><div class="b"><div class="eb">데모 · 매출 전망</div><h3>요인 분해 매출 전망</h3><p>직전 추세 연장은 행사 달을 과대 추정 → 행사·재고 제약·계절·거시 요인으로 분해해 예상 범위로.</p><div class="pf"><b>검증</b>지난 6개월로 검증한 오차 49.4% → 12.6%(모델 조정에 쓴 달로 재서 낙관적인 값), 기준 판매를 바꾼 대안 14.0%는 미채택</div><div class="pf"><b>사람</b>채택안·귀속월 판정</div></div></a>
+    <a class="cd rv hot" href="demo/pl-stages/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/pl-stages.jpg" alt="3단계 연간 손익" loading="lazy"></div><div class="b"><div class="eb">데모 · 손익 보드</div><h3>확정·가마감·예측 3단계 손익</h3><p>탭마다 섞이던 확정 월·추정 월 → 확정 채움·가마감 옅게·예측 점선 표기, 마감월 설정 하나로 전 화면 전환.</p><div class="pf"><b>검증</b>화면 간 연간 예상 실적 대조 33건 불일치 0</div><div class="pf"><b>사람</b>배부 기준·일회성 판정</div></div></a>
+    <div class="cd txt w rv"><div class="b" style="min-height:0"><div class="eb">재고 · ERP ↔ 회계 원장</div><h3>월말 재고수불부 자동 조립·원장 대사</h3><p>손으로 붙이던 수불부 → ERP 원천 수집부터 9탭 조립, 회계 상품 원장과 입고·출고 대사, 차이 원인 본부별 분해.</p><div class="k"><div><b>9</b><span>탭 자동 조립</span></div><div><b>21</b><span>검수 지적 반영</span></div><div><b>0</b><span>건 보드 대조 불일치</span></div></div><div class="pf"><b>검증</b>입고 = ERP − 샘플 + 조정 행, 본부 합계 = 누계 차이(스크립트 assert)</div><div class="pf"><b>사람</b>원가조정 사유·귀속 판단, 조정 전표 발행</div></div></div>
+  </div>
+</div></section>
+
+<!-- 02 -->
+<section class="chap" id="c2"><div class="wrap grid">
+  <div class="side rv"><div class="no">02</div><span class="lb">월마감 허브</span><h2>월마감 체크리스트 약 90항목.</h2><p class="sub">항목마다 담당 자동화를 지정하고, 원장 확인 전에는 완료 처리하지 않습니다.</p></div>
+  <div class="bento">
+    <div class="cd txt inv w rv"><div class="b" style="min-height:0"><div class="eb">구글시트 + Apps Script</div><h3>항목별 담당·원장 확인</h3><p>섹션마다 담당 자동화를 지정하고, 새 업무는 항목으로 추가합니다.</p><div class="k"><div><b>90</b><span>항목</span></div><div><b>3</b><span>단계 구조</span></div></div><div class="pf"><b>사람</b>원장 확인 전 «완료» 금지</div></div></div>
+    <a class="cd rv hot" href="demo/handoff-ledger/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/handoff-ledger.jpg" alt="넘긴 일 완료 확인 대장" loading="lazy"></div><div class="b"><div class="eb">데모 · 사람 확정 단계 추적</div><h3>넘긴 일 완료 확인 대장</h3><p>사람이 누르는 발행·승인은 완료 신호가 없어 체크리스트가 낡음 → 넘길 때 확인 조건 등록, 작업 요청마다 원천 대조로 완료·아직·수동 확인.</p><div class="k"><div><b>45</b><span>건 등록</span></div><div><b>34</b><span>건 종결</span></div><div><b>11</b><span>건 확인 대기</span></div></div><div class="pf"><b>검증</b>종결 34건 = 원천 자동 대조 20 + 담당자 확인 14 (2026-12-18 기준)</div><div class="pf"><b>사람</b>발행·승인 클릭, 자동 확인이 안 되는 건 확인</div></div></a>
+    <div class="cd txt rv"><div class="b"><div class="eb">그룹웨어 · 본인 계정 권한</div><h3>법인카드 내역 매일 정리</h3><p>휴폐업 조회·불공제 규칙을 매일 전일분에 적용.</p><div class="k"><div><b>555</b><span>건 조회</span></div><div><b>133</b><span>건 불공제</span></div></div><div class="pf"><b>사람</b>삭제·전표 발행</div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">회계 API</div><h3>작성 전표 자가 점검</h3><p>302장을 규칙으로 점검해 정정 대상 5장을 사전 발견합니다.</p><div class="k"><div><b>302</b><span>장 점검</span></div><div><b>5</b><span>장 정정 대상</span></div></div><div class="pf"><b>사람</b>정정 여부</div></div></div>
+    <a class="cd rv hot" href="demo/doc-closing-mail/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/doc-closing-mail.jpg" alt="월마감 안내 메일" loading="lazy"></div><div class="b"><div class="eb">자료 · 예약 작업</div><h3>마감 안내는 AI가 먼저</h3><p>첫 영업일 3일 전에 메일 초안·팝업 기간을 준비합니다.</p><div class="pf"><b>사람</b>발송·게시</div></div></a>
+    <a class="cd rv hot" href="demo/one-close/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/one-close.jpg" alt="월 매입 마감 앱" loading="lazy"></div><div class="b"><div class="eb">실운영 앱</div><h3>월 매입 마감</h3><p>발주↔입고 대사·부대비용 배부·결재를 한 흐름으로.</p><div class="pf"><b>사람</b>취득원가 확정</div></div></a>
+    <a class="cd rv hot" href="demo/overtime-meal/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/overtime-meal.jpg" alt="야근식대·택시 대조" loading="lazy"></div><div class="b"><div class="eb">실운영 앱</div><h3>경비 자동 판정</h3><p>근태와 전표·택시 이용내역을 사람별로 대조합니다.</p><div class="pf"><b>사람</b>안내 발송</div></div></a>
+  </div>
+</div></section>
+
+<!-- 03 -->
+<section class="chap" id="c3"><div class="wrap grid">
+  <div class="side rv"><div class="no">03</div><span class="lb">위탁 정산</span><h2>34채널 정산, 수기 파일 없이.</h2><p class="sub">원천 파일 45개를 받던 마감을 API·자동 수집·전표 대기로 바꿨습니다.</p></div>
+  <div class="bento">
+    <div class="cd txt inv w rv"><div class="b" style="min-height:0"><div class="eb">검증식 · 채널마다 같은 식</div><h3>정산서 입금액 = ERP 실판매 − 수수료 − 반품 ± 상시차이</h3>
+      <div class="eq" aria-label="검증식 구조 (비율은 예시)">
+        <div class="r"><span>실판매</span><div class="t"><i style="--w:100%"></i></div></div>
+        <div class="r"><span>− 수수료</span><div class="t"><i style="--l:72%;--w:28%;--c:var(--warn)"></i></div></div>
+        <div class="r"><span>− 반품</span><div class="t"><i style="--l:62%;--w:10%;--c:var(--warn)"></i></div></div>
+        <div class="r"><span>± 상시차이</span><div class="t"><i style="--l:60%;--w:2%;--c:var(--g400)"></i></div></div>
+        <div class="r"><span>= 입금액</span><div class="t"><i style="--w:60%;--c:var(--pos)"></i></div></div>
+      </div>
+      <p style="margin-top:var(--sp-3)">34채널 전부 원 단위로 확인, 남은 차이 3건은 원인을 밝혀 처리 방침까지. 상시차이는 매달 반복되는 차이.</p><div class="k"><div><b>34</b><span>채널</span></div><div><b>4</b><span>상시차이 유형</span></div></div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">채널 API · 로그인 수집</div><h3>채널 정산 자동 수집</h3><p>API 우선, API 없는 채널은 로그인 수집. 자격증명은 업무 PC에 암호화 보관(값 미출력).</p><div class="k"><div><b>11</b><span>로그인 수집 계정</span></div></div><div class="pf"><b>사람</b>문자 인증번호 입력</div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">재현 검증</div><h3>수기 파일 9,730행 원 단위 재현</h3><p>남은 차이는 수기 파일의 SUMIFS 중복 키로 생긴 부가세 과대 집계로 규명.</p><div class="k"><div><b>9,730</b><span>행 일치</span></div></div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">실패에서 재설계</div><h3>세 번째 설계</h3><p>앞선 두 설계는 재현성 부족으로 중단, 원 단위 재현을 1순위 요구사항으로 재설계.</p></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">회계 API</div><h3>9월, 첫 수기 파일 없는 마감</h3><p>34채널 전부 원 단위 대사, 그중 정산 화면을 캡처한 24곳은 화면 값과도 일치.</p><div class="k"><div><b>35</b><span>장 전표 대기</span></div></div><div class="pf"><b>사람</b>전표 발행</div></div></div>
+    <a class="cd w rv hot" href="demo/wita-local/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/wita-local.jpg" alt="위탁 정산 보드" loading="lazy"></div><div class="b"><div class="eb">실운영 로컬 앱</div><h3>위탁 정산 보드</h3><p>수집·대사·전표·입금까지 메뉴 10개.</p><div class="pf"><b>사람</b>인증번호·전표 발행</div></div></a>
+  </div>
+</div></section>
+
+<!-- 04 -->
+<section class="chap" id="c4"><div class="wrap grid">
+  <div class="side rv"><div class="no">04</div><span class="lb">자사몰 정산</span><h2>자사몰 4곳 월마감, 버튼 세 번.</h2><p class="sub">매일 아침 배치가 대사해 두고, 월말엔 세 단계로 끝납니다.</p></div>
+  <div class="bento">
+    <div class="cd txt inv w rv"><div class="b" style="min-height:0"><div class="eb">쇼핑몰 Admin API · 결제대행 수집 · 로컬 보드</div><h3>매일 07:30 자동 대사</h3><p>주문·환불·결제대행 정산을 매일 모아 보드에 띄웁니다.</p><div class="k"><div><b>4/4</b><span>몰 원 단위 일치</span></div><div><b>3</b><span>번 누르면 마감</span></div></div><div class="pf"><b>사람</b>인증번호·전표 발행</div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">검증</div><h3>수기 파일 대비 차이 원 단위 규명</h3><p>원인 5가지로 분류해 전부 설명.</p></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">가드레일</div><h3>이중 환불을 실행 전에 차단</h3><p>환불 권고 전 환불수단·결제 취소 상태 이중 확인을 규칙으로.</p><div class="pf"><b>사람</b>환불 실행</div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">자동 수집 · 사내 DB</div><h3>결제대행 9,402주문 불일치 0</h3><p>3사 정산을 매일 수집해 주문별로 대사합니다.</p><div class="k"><div><b>9,402</b><span>주문</span></div><div><b>0</b><span>불일치</span></div></div></div></div>
+  </div>
+</div></section>
+
+<!-- 05 -->
+<section class="chap" id="c5"><div class="wrap grid">
+  <div class="side rv"><div class="no">05</div><span class="lb">결재·카드</span><h2>신청서 검증·등록 자동화, 예외는 사람.</h2><p class="sub">평일 30분마다 결재함을 확인해 규칙 검증을 통과한 건만 등록·발급합니다.</p></div>
+  <div class="bento">
+    <div class="cd txt inv w rv"><div class="b" style="min-height:0"><div class="eb">그룹웨어(본인 계정 권한) · 홈택스 · 예약 작업</div><h3>결재 신청서 26건 처리</h3><p>규칙 검증 → 거래처·프로젝트 등록·현금영수증 발급 → 댓글·본인 단계 합의. 검증 통과 건만 본인 지시로.</p><div class="k"><div><b>26</b><span>건 처리</span></div><div><b>322</b><span>건 1~9월 같은 양식</span></div></div><div class="pf"><b>사람</b>입금 확인, 미통과 건(보류 기록) 판단·보완 요청</div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">멈춤 규칙</div><h3>자동 처리 제외 기준</h3><p>해외 거래처, 상호 불일치, 출고 전 발급 요청, 첨부 서류 누락.</p></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">브라우저 · 협업툴 연동</div><h3>카드 결제는 결제 직전까지</h3><p>옵션·금액을 맞춰 두고, 결제 뒤 영수증 공유·시행 처리.</p><div class="pf"><b>사람</b>로그인·결제</div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">공식 회계 API</div><h3>전표는 대기함까지</h3><p>발행 요청마다 «원장 잔액 X → Y ✔»를 붙입니다.</p><div class="pf"><b>사람</b>전표 발행</div></div></div>
+    <a class="cd rv hot" href="demo/epay-guide/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/epay-guide.jpg" alt="전자결재 사용 가이드" loading="lazy"></div><div class="b"><div class="eb">전사 배포</div><h3>전자결재 가이드</h3><p>절차 40개, 양식 마법사·지급일 계산.</p></div></a>
+    <a class="cd rv hot" href="demo/doc-budget-flow/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/doc-budget-flow.jpg" alt="예산 지출 업무 흐름" loading="lazy"></div><div class="b"><div class="eb">자료 · 제도 설계</div><h3>예산 지출 업무 흐름</h3><p>품의 → 집행 보고 → 지출결의를 한 흐름으로.</p><div class="pf"><b>사람</b>제도 변경 승인</div></div></a>
+    <div class="cd txt rv"><div class="b"><div class="eb">카드 관리 플랫폼 Open API</div><h3>법인카드 내역은 API로</h3><p>웹에서 엑셀로 받던 이용내역·카드·미제출 내역을 API로 바로 읽습니다.</p><div class="pf"><b>범위</b>조회만 사용</div></div></div>
+  </div>
+</div></section>
+
+<!-- 06 -->
+<section class="chap" id="c6"><div class="wrap grid">
+  <div class="side rv"><div class="no">06</div><span class="lb">경영기획</span><h2>경영 질문에 숫자와 한 문장으로.</h2><p class="sub">숫자는 원 단위로 맞추고, 해석은 다른 모델 검토를 거쳐 직접 확정합니다.</p></div>
+  <div class="bento">
+    <div class="cd txt inv w rv"><div class="b" style="min-height:0"><div class="eb">재고자산평가충당금 · 연말 방법론</div><h3>충당 방법론 재설계와 감사 대응</h3><p>산정 로직 이관·3,862품번 전수 재계산, 동종 상장사 18곳 공시 비교.</p><div class="k"><div><b>3,862</b><span>품번 전수</span></div><div><b>25</b><span>민감도 시나리오</span></div><div><b>14</b><span>감사 쟁점</span></div></div><div class="pf"><b>사람</b>방법론 채택, CFO 승인</div></div></div>
+    <a class="cd rv hot" href="demo/doc-inventory-aging/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/doc-inventory-aging.jpg" alt="재고 에이징·충당 비교" loading="lazy"></div><div class="b"><div class="eb">자료 · CFO·투자사 공유</div><h3>재고 에이징·충당 비교</h3><p>공유 전 재계산으로 첫 해석을 검증·정정 후 제출.</p><div class="pf"><b>사람</b>해석 확정</div></div></a>
+    <div class="cd txt rv"><div class="b"><div class="eb">월간 경영보고</div><h3>브랜드별 매출·원가 보고</h3><p>가마감 → 품의(결재) 기준 → 장부 최종 3판, 브랜드별 매출·원가를 검증 항목 77개로 확인 후 보고.</p><div class="k"><div><b>77</b><span>검증 항목 ✓</span></div><div><b>4</b><span>건 품의·전표 쪽 오류 발견</span></div></div><div class="pf"><b>검증</b>관점별 AI 검수 4 + 반박 재확인 4, 전월 최종판과 전 칸 대조</div><div class="pf"><b>사람</b>숫자 기준·보고 시점</div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">현금흐름</div><h3>시즌·부서별 현금흐름</h3><p>CFO 질문 9개 → 다른 모델 검토 → CFO 확정.</p><div class="k"><div><b>9</b><span>질문</span></div></div><div class="pf"><b>사람</b>배부 기준(CFO 확정)</div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">투자계약</div><h3>투자계약 19건 → 자금 일정</h3><p>의무 정리표를 원문 249항목과 재대조해 불일치 16건 정정.</p><div class="k"><div><b>249</b><span>대조 항목</span></div><div><b>16</b><span>정정</span></div></div><div class="pf"><b>사람</b>동의·상환 대응</div></div></div>
+    <a class="cd rv hot" href="demo/linesheet-fin/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/linesheet-fin.jpg" alt="라인시트에서 지급월까지" loading="lazy"></div><div class="b"><div class="eb">상품 계획 → 자금</div><h3>라인시트에서 지급월까지</h3><p>시즌 계획에서 발주처·납기월·지급월을 미리 계산합니다.</p><div class="pf"><b>사람</b>지급조건 예외</div></div></a>
+    <div class="cd txt rv"><div class="b"><div class="eb">외부감사</div><h3>매출 샘플링 회신</h3><p>감사인 샘플링 건을 주문·정산·입금 증빙으로 묶어 회신합니다.</p><div class="pf"><b>사람</b>회신</div></div></div>
+  </div>
+</div></section>
+
+<!-- 07 -->
+<section class="chap" id="c7"><div class="wrap grid">
+  <div class="side rv"><div class="no">07</div><span class="lb">검증 체계</span><h2>초안은 AI, 반박은 다른 모델, 확정은 사람.</h2><p class="sub">판단 항목은 다른 모델이 반박하고, 원 단위 재현을 통과한 지적만 반영합니다.</p></div>
+  <div class="bento">
+    <div class="cd txt inv w rv"><div class="b" style="min-height:0"><div class="eb">확정 전 네 단계</div><h3>재현되지 않으면 처음으로</h3><p>원 단위로 재현되지 않으면 1단계로 돌아갑니다.</p><div class="k"><div><b>1</b><span>AI 초안</span></div><div><b>2</b><span>다른 모델 반박</span></div><div><b>3</b><span>원 단위 재현</span></div><div><b>4</b><span>사람 확정</span></div></div></div></div>
+    <div class="cd txt w rv"><div class="b" style="min-height:0"><div class="eb">에이전트 운용 구조</div><h3>제작·검수·반박을 나눈 에이전트 운용</h3><p>제작은 담당을 나누고 검수는 읽기 전용으로 분리. 다른 에이전트가 재현한 지적만 정정하고, 반영을 확인하면 종료.</p><div class="k"><div><b>0</b><span>엑셀 대비 차이(3,862품번)</span></div><div><b>0</b><span>계산 오류</span></div><div><b>8</b><span>건 정의·기준 표기 정정</span></div></div><div class="pf"><b>검증</b>충당금 보고서 숫자 3,067개 원천 추적, 반박 재현을 통과한 지적 7건, 반올림 초과 차이 0</div><div class="pf"><b>사람</b>충당금률 승인 요청, 결정 대기 4건 판단</div></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">새 업무 적용 순서</div><h3>도입 순서 4단계</h3><p>① 수기 결과를 원 단위로 재현 ② 남은 차이 원인 분류 ③ 확정 직전 사람 단계 고정 ④ 수기 파일 폐기. 위탁 정산이 이 순서.</p></div></div>
+    <div class="cd txt rv"><div class="b"><div class="eb">권한·보안</div><h3>본인 계정 권한 안에서만</h3><p>자격증명은 업무 PC에 암호화 보관(값 미출력). 전표는 대기함까지, 확정 전표 발행·결제·메일 발송은 사람.</p><div class="pf"><b>쓰기</b>규칙에 맞는 건만 본인 지시로: 거래처·프로젝트 등록, 현금영수증 발급, 결재 댓글·시행·본인 합의, 법인카드 거래처 등록·불공제</div><div class="pf"><b>기록</b>주간 운영일지 2026-05~12, 약 31주</div></div></div>
+  </div>
+</div></section>
+
+<!-- 06 데모 -->
+<section class="sect" id="s-demo"><div class="wrap">
+  <div class="sh rv"><span class="lb">08 · 데모</span><h2>지금 쓰는 화면 9.</h2><p class="sub">전부 가상 데이터, 화면·계산 로직은 운영 앱 그대로. 앞 4개는 같은 가상 회사, 나머지는 데모별 생성.</p></div>
+  <div class="demos">
+    <a class="cd rv hot" href="demo/fin-intel/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/fin-intel.jpg" alt="재무 인텔리전스" loading="lazy"></div><div class="b"><h3>재무 인텔리전스</h3><p>원장 숫자 → 전표 줄 · 손익·재고·NRV 보드</p></div></a>
+    <a class="cd rv hot" href="demo/sales-forecast/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/sales-forecast.jpg" alt="요인 분해 매출 전망" loading="lazy"></div><div class="b"><h3>요인 분해 매출 전망</h3><p>요인별 증감 · 예상 범위 · 지난 6개월로 검증</p></div></a>
+    <a class="cd rv hot" href="demo/pl-stages/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/pl-stages.jpg" alt="3단계 연간 손익" loading="lazy"></div><div class="b"><h3>3단계 연간 손익</h3><p>확정·가마감·예측 구분 · 화면 간 대조</p></div></a>
+    <a class="cd rv hot" href="demo/handoff-ledger/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/handoff-ledger.jpg" alt="넘긴 일 완료 확인 대장" loading="lazy"></div><div class="b"><h3>넘긴 일 완료 확인 대장</h3><p>「대조 실행」 → 완료 확인·아직·수동 확인</p></div></a>
+    <a class="cd rv hot" href="demo/overtime-meal/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/overtime-meal.jpg" alt="야근식대·택시 대조" loading="lazy"></div><div class="b"><h3>야근식대·택시 대조</h3><p>「대조 실행」 → 기준 미달 건과 사유</p></div></a>
+    <a class="cd rv hot" href="demo/wita-local/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/wita-local.jpg" alt="위탁 정산 보드" loading="lazy"></div><div class="b"><h3>위탁 정산 보드</h3><p>「빠진 항목 3채널 보기」 → 채널별 누락 항목·조치</p></div></a>
+    <a class="cd rv hot" href="demo/one-close/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/one-close.jpg" alt="월 매입 마감 앱" loading="lazy"></div><div class="b"><h3>월 매입 마감 앱</h3><p>입고 확정 · 대금 지급 · 입고 실적</p></div></a>
+    <a class="cd rv hot" href="demo/doc-inventory-aging/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/doc-inventory-aging.jpg" alt="재고 에이징·충당 비교" loading="lazy"></div><div class="b"><h3>재고 에이징·충당 비교</h3><p>그룹 × 연차 히트맵 · 충당 브리지 · 코호트</p></div></a>
+    <a class="cd rv hot" href="demo/linesheet-fin/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/linesheet-fin.jpg" alt="라인시트 재무 집계" loading="lazy"></div><div class="b"><h3>라인시트 재무 집계</h3><p>매입 약정 · 지급월 · 27SS 예정매입</p></div></a>
+  </div>
+  <div class="sh2 rv"><span class="lb">자료</span><h3>AI와 만든 보고·안내 자료</h3></div>
+  <div class="demos four">
+    <a class="cd rv hot" href="demo/epay-guide/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/epay-guide.jpg" alt="전자결재 가이드" loading="lazy"></div><div class="b"><h3>전자결재 가이드</h3><p>절차 40개 · 양식 마법사 · 지급일 계산</p></div></a>
+    <a class="cd rv hot" href="demo/doc-closing-mail/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/doc-closing-mail.jpg" alt="월마감 안내 메일" loading="lazy"></div><div class="b"><h3>월마감 안내 메일</h3><p>매월 전 구성원 대상 마감 안내</p></div></a>
+    <a class="cd rv hot" href="demo/doc-budget-flow/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/doc-budget-flow.jpg" alt="예산 지출 업무 흐름" loading="lazy"></div><div class="b"><h3>예산 지출 업무 흐름</h3><p>품의 → 집행 보고 → 지출결의</p></div></a>
+    <a class="cd rv hot" href="demo/card-notice/"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span><div class="thumb"><img decoding="async" src="assets/shots/card-notice.jpg" alt="법인카드 개편 공지" loading="lazy"></div><div class="b"><h3>법인카드 개편 공지</h3><p>정책 변경 전후 · 한도 근거</p></div></a>
+  </div>
+  <details class="more"><summary><span class="pill sec">이전 작업 7개<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+    <div class="demos fade">
+      <a class="cd" href="demo/virtual-office/"><div class="thumb"><img decoding="async" src="assets/shots/virtual-office.jpg" alt="가상 오피스 관제판" loading="lazy"></div><div class="b"><h3>가상 오피스 관제판</h3><p>지시 → AI가 담당 책상 배정 → 보고 (11월 운영 후 정리)</p></div></a>
+      <a class="cd" href="demo/fund-cycle/"><div class="thumb"><img decoding="async" src="assets/shots/fund-cycle.jpg" alt="자금 대시보드" loading="lazy"></div><div class="b"><h3>자금 대시보드</h3><p>잔액 추이 · 수금 예측 · 회의 모드</p></div></a>
+      <a class="cd" href="demo/nrv-simulator/"><div class="thumb"><img decoding="async" src="assets/shots/nrv-simulator.jpg" alt="NRV 시뮬레이터" loading="lazy"></div><div class="b"><h3>NRV 시뮬레이터</h3><p>지금은 재무 인텔리전스 앱 보드로</p></div></a>
+      <a class="cd" href="demo/meeting-minutes/"><div class="thumb"><img decoding="async" src="assets/shots/meeting-minutes.jpg" alt="회의록 웹앱" loading="lazy"></div><div class="b"><h3>회의록 웹앱</h3><p>회의록 · 액션 보드 · 캘린더 동기화</p></div></a>
+      <a class="cd" href="demo/flow-diagram/"><div class="thumb"><img decoding="async" src="assets/shots/flow-diagram.jpg" alt="전사 업무 흐름도" loading="lazy"></div><div class="b"><h3>전사 업무 흐름도</h3><p>계획 → 자금 → 실적 경로 한 장</p></div></a>
+      <a class="cd" href="demo/one-erp/"><div class="thumb"><img decoding="async" src="assets/shots/one-erp.jpg" alt="ONE ERP 목업" loading="lazy"></div><div class="b"><h3>ONE ERP 목업</h3><p>시스템 통합 시 화면 목업</p></div></a>
+      <a class="cd" href="demo/dashboard-cart/"><div class="thumb"><img decoding="async" src="assets/shots/dashboard-cart.jpg" alt="Dashboard Cart" loading="lazy"></div><div class="b"><h3>Dashboard Cart</h3><p>보고 화면 설계 도구</p></div></a>
+    </div>
+  </details>
+</div></section>
+
+<section class="sect" id="s-way"><div class="wrap">
+  <div class="sh rv"><span class="lb">기준</span><h2>일하는 방식.</h2></div>
+  <div class="two">
+    <div class="cd rv"><div class="b"><div class="eb">AI에게 맡기는 것</div><ul><li>그룹웨어·ERP·채널 사이트의 조회·수집·입력(API·커넥터·화면 조작)</li><li>신청서 검증과 등록, 전표 초안을 대기함까지</li><li>대사 파일 정규화·건별 매칭과 원 단위 재현 확인</li><li>판단 항목표에 대한 반박(다른 모델을 검토자로)</li></ul></div></div>
+    <div class="cd rv me"><div class="b"><div class="eb">내가 결정하는 것</div><ul><li>회계정책·충당금률·분류 기준의 채택과 승인 요청</li><li>차이의 원인 판정과 회계처리 방침</li><li>원천 합계·재계산·이전 확정본 재현이 맞는지 최종 확인</li><li>회사 정보의 사용 범위 · 본인 계정 권한 밖 접근 없음</li></ul></div></div>
+  </div>
+</div></section>
+
+<section class="sect" id="s-all"><div class="wrap">
+  <div class="sh rv"><span class="lb">44건</span><h2>전체 프로젝트.</h2></div>
+  <div class="segw rv"><div class="seg2" role="tablist" aria-label="영역">
+    <button role="tab" aria-selected="true" aria-controls="g1">결산·경영 보고<small>10</small></button>
+    <button role="tab" aria-selected="false" aria-controls="g2">매출·정산 대사<small>10</small></button>
+    <button role="tab" aria-selected="false" aria-controls="g3">재고·매입·원가<small>9</small></button>
+    <button role="tab" aria-selected="false" aria-controls="g4">세무·경비·자산<small>8</small></button>
+    <button role="tab" aria-selected="false" aria-controls="g5">업무 표준·문서<small>7</small></button>
+  </div></div>
+  <div class="rv">
+    <div class="panel" id="g1" role="tabpanel"><div class="tw"><table><thead><tr><th style="width:32%">프로젝트</th><th>한 일과 결과</th></tr></thead><tbody>
+      <tr><td>월 가결산 손익 자동화</td><td>판관비 7대 분류 재편, EBITDA·마진·매출 대비 비율 동시 산출</td></tr>
+      <tr><td>비경상손익 분리 요약</td><td>일회성 항목을 걷어낸 정상 손익을 수식 연동 한 장 보고서로</td></tr>
+      <tr><td>고정·변동비 재분류</td><td>판관비 28계정 원장 13,974줄을 고정·준고정·변동 3등급으로, 분류본 합계 = 독립 추출 판관비(원 단위)·줄 매칭 불일치 0</td></tr>
+      <tr><td>3단계 연간 손익</td><td>확정·가마감·예측 표기 통일, 화면 간 연간 예상 실적 대조 33건 불일치 0</td></tr>
+      <tr><td>요인 분해 매출 전망</td><td>행사·재고 제약·계절·거시 요인 분해, 지난 6개월로 검증한 오차 49.4% → 12.6%(모델 조정에 쓴 달로 재서 낙관적인 값)</td></tr>
+      <tr><td>결산 원천 단일화</td><td>전표 분개라인을 정본으로 정규화, 계정 81개 매핑 규칙과 예외 차단</td></tr>
+      <tr><td>직접법 현금흐름 검증</td><td>산출값과 통장 순증감 일치, 혼합 전표 순액 판정 규칙 반영</td></tr>
+      <tr><td>시즌·부서별 현금흐름</td><td>영업·잉여현금흐름을 시즌·부서 축으로 산출, 컨펌 시트 흐름</td></tr>
+      <tr><td>상반기 실적 분석 워크북</td><td>원천→배부→지표→피벗 수식 체인, 브랜드·안분 기준 통일</td></tr>
+      <tr><td>채널 원가율·공헌이익 분석</td><td>분석 목적으로 순액 매출을 총액으로 환산해 채널 비교(회계상 인식 기준과 별도)</td></tr></tbody></table></div></div>
+    <div class="panel" id="g2" role="tabpanel" hidden><div class="tw"><table><thead><tr><th style="width:32%">프로젝트</th><th>한 일과 결과</th></tr></thead><tbody>
+      <tr><td>위탁매출 34채널 건별 대사</td><td>표준 대사 양식·건별 매칭, 상시 차이 4유형 분리, 원 단위 일치 확인</td></tr>
+      <tr><td>대형 유통 정산구조 규명</td><td>차수별 분할지급·기준 미달 미지급·프로모션 공제가 차액의 정체임을 확인</td></tr>
+      <tr><td>정산서 수집 자동화</td><td>파트너사 제공 방식(API·다운로드) 안에서 월 수집을 자동화</td></tr>
+      <tr><td>결제대행 정산 자동수집</td><td>3사 정산을 매일 수집·정규화해 단일 저장소 적재, 대사 원천탭 자동 생성</td></tr>
+      <tr><td>월별 결제대행 대사</td><td>자동 수집 DB와 수기 엑셀을 주문번호별 순액으로 대사</td></tr>
+      <tr><td>취소·재주문 자동 상계</td><td>주문자 단위 합이 0이 되는 조합을 허용오차 내에서 자동 상계</td></tr>
+      <tr><td>대형 유통 채널 월말 매출 예측</td><td>출고 묶음 경과일별 판매 전환율로 월말 일괄 등록분 예측, 지난 12개월로 검증한 평균 오차 23.8%(그 달 출고일을 아는 상태로 잰 값 · 월 차이 방식 약 30%)</td></tr>
+      <tr><td>실판매 vs 인식매출 차이 규명</td><td>주문 원본 건별 대조, 반품 시점차·협업 배분·할인율로 유형화</td></tr>
+      <tr><td>오픈마켓·품의·플랫폼 대사 양식</td><td>월 대사 양식 3종 설계, 검증식·전월 취소 보정, 이월 검증</td></tr>
+      <tr><td>자사몰 수탁정산 웹앱</td><td>결제대행 건별과 주문·취소·배송을 엔진으로 정산·전표 생성 (설계 확정)</td></tr></tbody></table></div></div>
+    <div class="panel" id="g3" role="tabpanel" hidden><div class="tw"><table><thead><tr><th style="width:32%">프로젝트</th><th>한 일과 결과</th></tr></thead><tbody>
+      <tr><td>NRV 산정 로직 재설계</td><td>판단 15항목 분해·근거 문서화, 7라운드 교차검증, 이전 확정본 원 단위 재현</td></tr>
+      <tr><td>NRV 시뮬레이터</td><td>가정 변경 시 즉시 재계산, 확정 로직과 동일 소스</td></tr>
+      <tr><td>재고 에이징 기준 정립</td><td>수불부 DB화·전년 로직 이관, 사용 금지 원천 목록화</td></tr>
+      <tr><td>월말 재고수불부 자동 조립·원장 대사</td><td>ERP 원천 → 9탭 조립, 회계 상품 원장과 입고·출고 대사, 차이 원인 본부별 분해</td></tr>
+      <tr><td>충당 보고서 독립 교차검수</td><td>읽기 전용 AI 검수 에이전트의 검증·반박 재현, 보고서 숫자 3,067개 원천 추적</td></tr>
+      <tr><td>매출원가 건별 재구축</td><td>건별 대조 후 재무상태표 재고와 일치 확인, 브릿지 문서화</td></tr>
+      <tr><td>월 매입 마감 앱</td><td>발주↔입고 대사·부대비용 배부·필증 검증·결재를 한 흐름으로</td></tr>
+      <tr><td>입고·부대비용 대사 DB</td><td>원천만 적재하고 배부는 뷰로 계산, 세트 품번 이중계산 차단</td></tr>
+      <tr><td>상품 계획표(라인시트) 표준화</td><td>양식 5종 분석 → 공통 필드 13·키 3계층 → 통일안 확정, 재무 집계 앱</td></tr></tbody></table></div></div>
+    <div class="panel" id="g4" role="tabpanel" hidden><div class="tw"><table><thead><tr><th style="width:32%">프로젝트</th><th>한 일과 결과</th></tr></thead><tbody>
+      <tr><td>세금계산서 대사</td><td>매칭 키 설계로 계산서·원장·발주를 묶어 대조, 오판 방지 기준 명시</td></tr>
+      <tr><td>부가세 신고자료·전자신고</td><td>산출 절차와 기간 지정 규칙을 문서로 고정, 재제출 순서 정리</td></tr>
+      <tr><td>이벤트 경품 원천징수 기준</td><td>기타소득 과세 기준과 대납 환산을 품의 예산 기준으로 정리</td></tr>
+      <tr><td>금융기관 제출자료 체계</td><td>기관별 서류 목록화, 수집 현황·갱신 시점 관리</td></tr>
+      <tr><td>법인카드 운영 개편</td><td>실물 축소 + 가상카드 전환 설계, 한도 정책, 관리 대장 20열 체계</td></tr>
+      <tr><td>가상카드 본인 조회 페이지</td><td>사내 계정 로그인으로 본인 배정 카드만 조회, 번호는 누를 때만 표시·1분 뒤 재마스킹, 업무대행 가이드 7단계</td></tr>
+      <tr><td>야근식대·택시 자동 판정</td><td>근태 세그먼트 합산 규칙으로 기준 충족 판정, 전표·택시 이용내역 직접 조회, 예외 사유 자동 기재</td></tr>
+      <tr><td>투자계약 의무 관리</td><td>계약 조항을 긴급/정기/이벤트 의무로 분류, 상환 시점을 자금계획과 연결</td></tr></tbody></table></div></div>
+    <div class="panel" id="g5" role="tabpanel" hidden><div class="tw"><table><thead><tr><th style="width:32%">프로젝트</th><th>한 일과 결과</th></tr></thead><tbody>
+      <tr><td>전사 회계·전자결재 가이드</td><td>절차 40개 작성·웹앱 배포, 반복 문의를 문서로 흡수</td></tr>
+      <tr><td>자금 대시보드·업무 흐름도</td><td>자금·현금흐름·업무 흐름을 상시 조회 가능한 웹앱으로</td></tr>
+      <tr><td>회계 원천 DB</td><td>매출·원가·입고·마케팅출고 적재/조회 체계</td></tr>
+      <tr><td>넘긴 일 완료 확인 대장</td><td>사람이 누르는 발행·승인을 원천 대조로 종결 확인, 등록 45건 = 종결 34건(자동 대조 20 + 담당자 확인 14) + 확인 대기 11건</td></tr>
+      <tr><td>운영 앱 재설계·시험판 검증 후 교체</td><td>화면별 숫자·그림 기준 진단 10건 → 시험판 재설계·65탭 순회 검수 → 교체(중단 11초), 7화면 영업이익 일치</td></tr>
+      <tr><td>작업 기준 문서와 검증 절차</td><td>파일 버전·엑셀 품질 바·금지 목록을 기준 문서로, 교차검증 절차를 템플릿화</td></tr>
+      <tr><td>팀 온보딩 문서</td><td>도구 사용 방식·보안 점검·용어 정리를 팀 공유용으로 작성</td></tr></tbody></table></div></div>
+  </div>
+</div></section>
+
+<section class="sect" id="s-faq"><div class="wrap">
+  <div class="sh rv"><span class="lb">FAQ</span><h2>자주 받는 질문.</h2></div>
+  <div class="faqs">
+    <details class="faq rv"><summary>개발자가 아닌데 어떻게 만들었나요?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></summary><p class="fade">코드는 AI가 쓰고, 검증 기준은 제가 정합니다. 원천 합계·재계산·이전 확정본 재현을 통과한 것만 운영에 올립니다.</p></details>
+    <details class="faq rv"><summary>다른 회사에서도 바로 되나요?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></summary><p class="fade">연결 대상만 바뀝니다. 기준 문서·검증 절차는 그대로, 연결은 그 회사의 권한·보안 절차를 따릅니다.</p></details>
+    <details class="faq rv" open><summary>AI가 틀리면요?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></summary><p class="fade">그대로 쓰지 않습니다. 다른 모델이 반박하고 원 단위로 재현된 것만 쓰며, 회계정책·분류 기준은 제가 정하고 승인받습니다.</p></details>
+    <details class="faq rv"><summary>회사 데이터가 외부 AI로 나가나요?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></summary><p class="fade">네. 현재 업무 데이터는 회사 업무용 AI 계정으로 처리하고, 카드번호·인증키는 화면·파일에 출력하지 않습니다.</p></details>
+    <details class="faq rv"><summary>자동화가 멈추거나 본인이 없으면요?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></summary><p class="fade">검증 미통과 건은 등록 없이 멈추고 실행 로그에 보류로 남습니다. 포털 간헐 장애만 서명 전 단계에서 재시도합니다.</p><p class="fade">사람에게 넘긴 일은 대장이 확인 때마다 원천과 대조해 완료·아직·수동 확인으로 띄웁니다. 규칙은 문서로 남겨 팀이 이어 갑니다.</p></details>
+    <details class="faq rv"><summary>실제 숫자가 없는 이유<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></summary><p class="fade">회사의 금액·거래처·내부 시스템은 공개하지 않습니다. 본문의 건수·오차율은 실제 기록, 데모의 거래·금액은 전부 가상입니다.</p><p class="fade">매출 전망의 오차율 3개는 실제 검증 결과(2026-06~11)입니다. 데모의 월별 매출은 가상이며, 오차율만 실제와 같은 값입니다.</p></details>
+  </div>
+  <div class="endcta rv"><a class="pill pri" href="mailto:lee-ding@naver.com?subject=%ED%8F%AC%ED%8A%B8%ED%8F%B4%EB%A6%AC%EC%98%A4%20%EB%AC%B8%EC%9D%98">이메일 연락</a><a class="pill sec" href="#s-demo">데모 열기</a></div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div><strong>이어진</strong> · 패션 이커머스(브랜드 복수 운영) 재무회계팀 매니저 · 재직 2년 차 · <a href="mailto:lee-ding@naver.com?subject=%ED%8F%AC%ED%8A%B8%ED%8F%B4%EB%A6%AC%EC%98%A4%20%EB%AC%B8%EC%9D%98">lee-ding@naver.com</a></div>
+  <div>개인 포트폴리오이며 소속 회사와 무관하게 작성했습니다. 회사 내부 데이터는 포함하지 않습니다. 2026-12 갱신 · <span id="build">build ax-v15</span></div>
+</div></footer>
+
+<nav class="dock glass" aria-label="챕터">
+  <a href="#c1"><i>01</i><span>인텔리전스</span></a><a href="#c2"><i>02</i><span>월마감</span></a><a href="#c3"><i>03</i><span>위탁</span></a><a href="#c4"><i>04</i><span>자사몰</span></a><a href="#c5"><i>05</i><span>결재</span></a><a href="#c6"><i>06</i><span>경영기획</span></a><a href="#c7"><i>07</i><span>검증</span></a><a href="#s-demo"><i>08</i><span>데모</span></a>
+</nav>
+
+<script>
+(function () {
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // 첫 화면: 헤드라인 줄 단위로 올라오고 화면 더미가 뒤따른다
+  requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.add('ready'); }); });
+  // 인쇄 때 FAQ 답을 펼치고, 끝나면 원래대로
+  addEventListener('beforeprint', function () { $$('details.faq').forEach(function (d) { d.dataset.was = d.open ? '1' : ''; d.open = true; }); });
+  addEventListener('afterprint', function () { $$('details.faq').forEach(function (d) { d.open = !!d.dataset.was; }); });
+
+  // 등장 — 같은 부모 안 순서대로 60ms 씩 (최대 8개)
+  var els = $$('.rv');
+  els.forEach(function (el) { var sib = $$(':scope > .rv', el.parentNode); el.style.setProperty('--i', Math.min(sib.indexOf(el), 7)); });
+  function reveal(el) {
+    el.classList.add('in');
+    setTimeout(function () { el.classList.add('done'); }, 400 + (+el.style.getPropertyValue('--i') || 0) * 60);
+    if (el.matches('.stat')) count(el.querySelector('[data-count]'));
+    if (el.matches('.hot') && !reduce) setTimeout(function () { el.classList.add('ring'); }, 380);
+  }
+  if (reduce || !('IntersectionObserver' in window)) els.forEach(reveal);
+  else { var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { reveal(x.target); io.unobserve(x.target); } }); }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }); els.forEach(function (e) { io.observe(e); }); }
+  document.addEventListener('animationend', function (e) { if (e.animationName === 'ring') e.target.classList.remove('ring'); });
+
+  // 숫자 카운트업 (320ms)
+  function count(b) { var t = b && b.firstChild; if (!t || t.nodeType !== 3 || reduce) return; var to = parseInt(t.nodeValue.replace(/,/g, ''), 10); if (!to) return;
+    var t0 = null; t.nodeValue = '0'; requestAnimationFrame(function step(ts) { if (!t0) t0 = ts; var p = Math.min(1, (ts - t0) / 320), e = 1 - Math.pow(1 - p, 3); t.nodeValue = Math.round(to * e).toLocaleString('en-US'); if (p < 1) requestAnimationFrame(step); }); }
+
+  // 히어로 화면 더미: 포인터를 따라 깊이만큼 움직인다 (마우스에서만)
+  var stack = document.querySelector('.stack');
+  if (stack && !reduce && matchMedia('(pointer: fine)').matches) {
+    var layers = $$('[data-depth]', stack);
+    document.querySelector('.hero').addEventListener('pointermove', function (e) {
+      var r = stack.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      layers.forEach(function (l) { var d = +l.dataset.depth; l.style.setProperty('--tx', (x * d * 6) + 'px'); l.style.setProperty('--ty', (y * d * 6) + 'px');
+        if (l.classList.contains('s')) { l.style.setProperty('--ry', (x * 6) + 'deg'); l.style.setProperty('--rx', (-y * 6) + 'deg'); } });
+    });
+    document.querySelector('.hero').addEventListener('pointerleave', function () { layers.forEach(function (l) { ['--tx', '--ty', '--rx', '--ry'].forEach(function (k) { l.style.removeProperty(k); }); }); });
+  }
+
+  // 전체 프로젝트 세그먼트 (←/→ 로도)
+  var tabs = $$('.seg2 [role=tab]');
+  function sel(btn) { tabs.forEach(function (b) { var on = b === btn; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; var p = document.getElementById(b.getAttribute('aria-controls')); p.hidden = !on; p.classList.toggle('show', on); }); }
+  tabs.forEach(function (b, i) { b.tabIndex = i ? -1 : 0; b.addEventListener('click', function () { sel(b); });
+    b.addEventListener('keydown', function (e) { var k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!k) return; var n = tabs[(i + k + tabs.length) % tabs.length]; sel(n); n.focus(); e.preventDefault(); }); });
+
+  // 스크롤: 앱바 숨김/표시 · 도크 표시 · 현재 챕터 · 배경 살짝
+  var bar = document.querySelector('.topbar'), dock = document.querySelector('.dock'), aura = $$('.aura i');
+  var dl = $$('.dock a'), nl = $$('.topbar a.l');
+  var dsec = dl.map(function (a) { return document.querySelector(a.getAttribute('href')); }), nsec = nl.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  var lastY = scrollY, tick = false;
+  // 챕터 위치는 미리 재 두고, 페이지 높이가 바뀔 때만 다시 잰다 (스크롤마다 레이아웃을 읽지 않게)
+  var dtop = [], ntop = [], wayTop = 0, way = document.querySelector('#s-way');
+  function measure() { var y = scrollY; dtop = dsec.map(function (s) { return s ? s.getBoundingClientRect().top + y : Infinity; }); ntop = nsec.map(function (s) { return s ? s.getBoundingClientRect().top + y : Infinity; }); wayTop = way ? way.getBoundingClientRect().top + y : Infinity; }
+  measure(); addEventListener('load', measure); addEventListener('resize', measure);
+  if ('ResizeObserver' in window) new ResizeObserver(function () { measure(); }).observe(document.body);
+  function idx(tops, y) { var k = -1; for (var i = 0; i < tops.length; i++) if (tops[i] <= y) k = i; return k; }
+  function onScroll() {
+    tick = false; var y = scrollY, mid = y + innerHeight * .4;
+    bar.classList.toggle('hide', y > 400 && y > lastY + 4); if (y < lastY - 4 || y < 400) bar.classList.remove('hide'); lastY = y;
+    var di = idx(dtop, mid); dock.classList.toggle('show', di >= 0 && mid < wayTop);
+    dl.forEach(function (a, i) { a.classList.toggle('on', i === di); });
+    var ni = idx(ntop, mid); nl.forEach(function (a, i) { a.classList.toggle('on', i === ni); });
+  }
+  addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+})();
+</script>
+
+</body>
+</html>
