@@ -32,10 +32,8 @@
   /* 배경 — 유리가 비칠 것. 고정 레이어, 스크롤에 따라 아주 조금만 움직인다 */
   .aura { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
   .aura { background: radial-gradient(560px circle at 8% 0%, var(--tint-1), transparent 70%), radial-gradient(640px circle at 96% 32%, var(--tint-2), transparent 70%), radial-gradient(480px circle at 46% 92%, var(--tint-3), transparent 70%); }
-  .aura i { display: none; }   /* 예전 blur 원 3개 — 스크롤마다 흐림을 다시 계산해 렉의 주원인이었다 */
-  .aura i:nth-child(1) { width: 560px; height: 560px; left: -120px; top: -160px; background: var(--tint-1); }
-  .aura i:nth-child(2) { width: 640px; height: 640px; right: -200px; top: 18vh; background: var(--tint-2); }
-  .aura i:nth-child(3) { width: 480px; height: 480px; left: 30vw; top: 70vh; background: var(--tint-3); }
+  .aura { opacity: .55; }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 
   /* 앱바 — 떠 있는 유리 알약 */
   .topbar { position: fixed; top: var(--sp-3); left: 50%; z-index: 30; transform: translateX(-50%); width: min(var(--wmax), calc(100% - 24px));
@@ -311,10 +309,17 @@
   /* 첫 로딩 배치 비용 줄이기: 본문 문단의 text-wrap:pretty 는 문단마다 줄바꿈을 다시 계산해 배치가 몇 배 느려진다 → 제목(balance)만 남김 */
   p, li, .sub, .lead { text-wrap: wrap; }
   /* 화면 밖 구역은 보일 때 배치 — 첫 로딩과 웹폰트 조각이 올 때마다 하는 전체 재배치 비용을 화면 크기만큼으로 줄인다 */
+
+  /* 글자 뒤 배경 무늬를 가라앉히는 받침. 글자와 함께 스크롤돼 다시 그릴 일이 없다 */
+  main { overflow-x: clip; }   /* 받침이 좁은 화면 밖으로 밀지 않게. clip 은 sticky 를 깨지 않는다 */
+  .hero > div:first-child, .sh, .chap.flow .side { position: relative; } @media (max-width: 980px) { .chap .side { position: relative; } }
+  .hero > div:first-child::before, .sh::before, .chap .side::before { content: ""; position: absolute; inset: calc(var(--sp-6) * -1) calc(var(--sp-10) * -1); z-index: -1; pointer-events: none; background: var(--bg); opacity: .86; -webkit-mask: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent), linear-gradient(transparent, #000 24px, #000 calc(100% - 24px), transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  @media print { #bg, .hero > div:first-child::before, .sh::before, .chap .side::before { display: none; } }
 </style>
 </head>
 <body>
-<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="aura" aria-hidden="true"></div>
+<canvas id="bg" aria-hidden="true"></canvas>
 
 <header class="topbar glass"><div class="in">
   <a class="n" href="#">이어진</a>
@@ -602,7 +607,7 @@
 
 <footer><div class="wrap">
   <div><strong>이어진</strong> · 패션 이커머스(브랜드 복수 운영) 재무회계팀 매니저 · 재직 2년 차 · <a href="mailto:lee-ding@naver.com?subject=%ED%8F%AC%ED%8A%B8%ED%8F%B4%EB%A6%AC%EC%98%A4%20%EB%AC%B8%EC%9D%98">lee-ding@naver.com</a></div>
-  <div>개인 포트폴리오이며 소속 회사와 무관하게 작성했습니다. 회사 내부 데이터는 포함하지 않습니다. 2026-12 갱신 · <span id="build">build ax-v16</span></div>
+  <div>개인 포트폴리오이며 소속 회사와 무관하게 작성했습니다. 회사 내부 데이터는 포함하지 않습니다. 2026-12 갱신 · <span id="build">build ax-v17</span></div>
 </div></footer>
 
 <nav class="dock glass" aria-label="챕터">
@@ -656,7 +661,7 @@
     b.addEventListener('keydown', function (e) { var k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!k) return; var n = tabs[(i + k + tabs.length) % tabs.length]; sel(n); n.focus(); e.preventDefault(); }); });
 
   // 스크롤: 앱바 숨김/표시 · 도크 표시 · 현재 챕터 · 배경 살짝
-  var bar = document.querySelector('.topbar'), dock = document.querySelector('.dock'), aura = $$('.aura i');
+  var bar = document.querySelector('.topbar'), dock = document.querySelector('.dock');
   var dl = $$('.dock a'), nl = $$('.topbar a.l');
   var dsec = dl.map(function (a) { return document.querySelector(a.getAttribute('href')); }), nsec = nl.map(function (a) { return document.querySelector(a.getAttribute('href')); });
   var lastY = scrollY, tick = false;
@@ -678,6 +683,7 @@
 })();
 </script>
 
+<script src="assets/bg.js" defer></script>
 <script src="assets/motion.js" defer></script>
 </body>
 </html>
